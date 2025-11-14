@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Card Guard Test Page</title>
+  <style>body{font-family:Arial;margin:20px}label{display:block;margin-top:10px}</style>
+</head>
+<body>
+  <h1>Card Guard Test Page</h1>
+  <form id="pay">
+    <h2>Payment Form</h2>
+    <label>Card Number
+      <input type="text" id="cc1" value="4532 1488 0343 6467" style="width:300px">
+    </label>
+    <label>Card Number (MasterCard)
+      <input type="text" id="cc2" value="5555555555554444" style="width:300px">
+    </label>
+    <label>Amex
+      <input type="text" id="cc3" value="378282246310005" style="width:300px">
+    </label>
+    <label>Invalid
+      <input type="text" id="cc4" value="1234567890123456" style="width:300px">
+    </label>
+    <button type="button" onclick="submitForm()">Submit</button>
+  </form>
+
+  <form id="demo">
+    <h2>Demo/Test Form</h2>
+    <label>Input
+      <textarea id="demoText" style="width:100%;height:100px">Please process card 4532 1488 0343 6467 for testing.</textarea>
+    </label>
+    <button type="button" onclick="analyzeText()">Analyze</button>
+  </form>
+
+  <script>
+    function submitForm(){
+      alert('Form submitted (this is a test)');
+    }
+    function analyzeText(){
+      alert('Analysis triggered (test)');
+    }
+  </script>
+</body>
+</html>

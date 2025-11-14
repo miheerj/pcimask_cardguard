@@ -1,0 +1,11 @@
+﻿python.exe : INFO:     Started server process [18552]
+At line:1 char:1
++ & C:\Users\12566\gitrepos\pcimask_cardguard\CardGuard\backend\env\Scr ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:     Started server process [18552]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50256 - "GET /api/health HTTP/1.1" 200 OK

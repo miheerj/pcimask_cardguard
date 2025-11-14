@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Card Guard</title>
+  <style>
+    :root{--green:#4caf50;--muted:#f5f5f5;--fg:#333;font-family:Inter,Segoe UI,Arial,sans-serif}
+    body{margin:0;padding:16px;background:#fff;color:var(--fg);font-family:var(--font)}
+    .card{border-radius:12px;background:#fff;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{font-size:16px;margin:0 0 12px}
+    .row{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+    label{font-size:13px;color:#222}
+    .tog{position:relative;width:44px;height:24px;border-radius:12px;background:#ddd;cursor:pointer}
+    .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:all .18s}
+    .tog.on{background:var(--green)}
+    .tog.on .knob{left:22px}
+    .muted{font-size:12px;color:#666}
+    input[type=text]{width:100%;padding:8px;border:1px solid #e6e6e6;border-radius:6px}
+    .stat-grid{display:flex;gap:10px;margin-top:12px}
+    .stat{flex:1;padding:10px;border-radius:8px;background:var(--muted);text-align:center}
+    .log{max-height:160px;overflow:auto;margin-top:10px;background:#fafafa;padding:8px;border-radius:6px;border:1px solid #eee;font-size:12px}
+    .btn{display:inline-block;padding:8px 10px;border-radius:8px;background:var(--green);color:#fff;text-decoration:none;cursor:pointer}
+    .danger{background:#e53935}
+    .small{font-size:12px;padding:6px 8px}
+    .apikey{font-family:monospace}
+    .status-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+    .status-on{background:var(--green)}
+    .status-off{background:#ccc}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Card Guard</h1>
+    <div class="row">
+      <label>Enable Protection</label>
+      <div id="toggleEnable" class="tog"><div class="knob"></div></div>
+    </div>
+    <div class="row">
+      <label>AI Analysis</label>
+      <div id="toggleAI" class="tog"><div class="knob"></div></div>
+    </div>
+    <div class="row">
+      <label>Premium LLM</label>
+      <div id="toggleLLM" class="tog"><div class="knob"></div></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <label for="apikey">OpenAI API Key</label>
+      <input id="apikey" class="apikey" type="text" placeholder="sk-...">
+      <div id="apikeyMsg" class="muted" style="margin-top:6px">Key format: <code>sk-[48 chars]</code></div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="muted">Today</div>
+        <div id="statToday">0</div>
+      </div>
+      <div class="stat">
+        <div class="muted">Total</div>
+        <div id="statTotal">0</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      <a id="clearHistory" class="btn small">Clear History</a>
+      <a id="openSettings" class="small" style="color:var(--green);cursor:pointer">Open Settings</a>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="muted">Recent Activity</div>
+      <div id="activityLog" class="log">No activity yet.</div>
+    </div>
+  </div>
+
+  <script>
+    const qs = s => document.querySelector(s);
+    function setToggle(el, on){ if(on) el.classList.add('on'); else el.classList.remove('on'); }
+
+    async function load() {
+      const d = await chrome.storage.local.get('cardguard_settings');
+      const s = d.cardguard_settings || {enabled:true, ai:false, premium:false, apiKey:'', stats:{today:0,total:0}, log:[]};
+      setToggle(qs('#toggleEnable'), s.enabled);
+      setToggle(qs('#toggleAI'), s.ai);
+      setToggle(qs('#toggleLLM'), s.premium);
+      qs('#apikey').value = s.apiKey || '';
+      qs('#statToday').textContent = s.stats.today || 0;
+      qs('#statTotal').textContent = s.stats.total || 0;
+      renderLog(s.log || []);
+    }
+
+    function renderLog(items){
+      const el = qs('#activityLog');
+      if (!items.length) { el.textContent = 'No activity yet.'; return; }
+      el.innerHTML = items.slice().reverse().map(it =>
+        `<div style="padding:6px;border-bottom:1px solid #eee"><strong>${it.action}</strong> <span class="muted">${it.time}</span><div style="font-family:monospace">${it.detail}</div></div>`
+      ).join('');
+    }
+
+    function toggleHandler(id, key){
+      const el = qs(id);
+      el.addEventListener('click', async ()=>{
+        const d = await chrome.storage.local.get('cardguard_settings');
+        const s = d.cardguard_settings || {enabled:true, ai:false, premium:false, apiKey:'', stats:{today:0,total:0}, log:[]};
+        s[key] = !s[key];
+        await chrome.storage.local.set({cardguard_settings: s});
+        setToggle(el, s[key]);
+      });
+    }
+
+    qs('#apikey').addEventListener('input', async (e)=>{
+      const key = e.target.value.trim();
+      const ok = /^sk-[A-Za-z0-9]{48}$/.test(key);
+      qs('#apikeyMsg').textContent = ok ? 'API key format looks valid.' : 'Key format: sk-[48 chars]';
+      const d = await chrome.storage.local.get('cardguard_settings');
+      const s = d.cardguard_settings || {enabled:true, ai:false, premium:false, apiKey:'', stats:{today:0,total:0}, log:[]};
+      s.apiKey = key;
+      await chrome.storage.local.set({cardguard_settings: s});
+    });
+
+    qs('#clearHistory').addEventListener('click', async ()=>{
+      const d = await chrome.storage.local.get('cardguard_settings');
+      const s = d.cardguard_settings || {enabled:true, ai:false, premium:false, apiKey:'', stats:{today:0,total:0}, log:[]};
+      s.log = [];
+      s.stats.today = 0; s.stats.total = 0;
+      await chrome.storage.local.set({cardguard_settings: s});
+      qs('#statToday').textContent = 0; qs('#statTotal').textContent = 0; renderLog([]);
+    });
+
+    toggleHandler('#toggleEnable','enabled');
+    toggleHandler('#toggleAI','ai');
+    toggleHandler('#toggleLLM','premium');
+
+    load();
+    // Update UI when storage changes (live updates from content script)
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      if (changes.cardguard_settings) {
+        const s = changes.cardguard_settings.newValue || {stats:{today:0,total:0}, log:[]};
+        qs('#statToday').textContent = (s.stats && s.stats.today) || 0;
+        qs('#statTotal').textContent = (s.stats && s.stats.total) || 0;
+        renderLog(s.log || []);
+      }
+    });
+  </script>
+</body>
+</html>
